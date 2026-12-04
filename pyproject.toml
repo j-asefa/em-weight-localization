@@ -1,0 +1,14 @@
+# Nothing here is installed as a package: the library's modules sit directly in src/, and the scripts and tests put
+# that folder on the path themselves. Install what they need with `pip install -r requirements.txt`.
+[project]
+name = "em-weight-localization"
+version = "0.1.0"
+description = "Studies of where a fine-tune's behaviour sits in its weights, and the code they run on: moving and removing weights between a fine-tune and its base, patching and attribution between two models."
+requires-python = ">=3.9"
+dependencies = ["torch>=2.0", "transformers", "accelerate", "peft", "safetensors"]
+
+[tool.setuptools]
+py-modules = []
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
