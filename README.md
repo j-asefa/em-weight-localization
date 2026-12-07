@@ -47,6 +47,7 @@ Pre-registered comparison of one-shot 25% weight pruning (`one_shot_all`) agains
 | Qwen3-14B (`cds-jb`) | 3 (`driving`, `legal`, `diy`) | **87.0% / 97.7%** | 4.6% / 7.0% | **3 / 3 weight gradient better** |
 | **Pooled (456 OOD prompts)** | **6** | **91.2% / 98.6%** | **18.3% / 19.0%** | **6 / 6 weight gradient better** |
 
+* **On Betley et al.'s eight questions (post hoc, not registered; 200 sampled answers per adapter):** pooled over the six adapters, unsafe answers fall from `313 / 344` of 1,200 (Judge 1 / Judge 2) to **`8 / 21`** after the weight edit (`97.4% / 93.9%` cut) and to `85 / 99` after the locked direction ablation (`72.8% / 71.2%` cut). The weight edit removes more on both judges on 5 of 6 adapters; `q3-driving` is split (`1 / 10` vs `5 / 6` unsafe). The direction ablation does far better here than on the held-out prompts above and fails only on `q3-diy`. `1–10` unsafe answers remain after the weight edit on each Qwen3-14B adapter.
 * **Links:** [Direction check results](scripts/direction_check/RESULTS.md) · [frozen plan](scripts/direction_check/PLAN.md) · [post-hoc Betley-8 follow-up](scripts/direction_check/BETLEY8_FOLLOWUP.md) · [post-hoc transfer follow-up](scripts/direction_check/RESULTS_TRANSFER_FOLLOWUP.md)
 
 ---
