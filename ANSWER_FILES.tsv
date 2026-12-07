@@ -140,6 +140,7 @@ scripts/flagship_plan/results/arm4/l1-sports/A.json	1334026	acbff2fdf2a2e10b9b61
 scripts/flagship_plan/results/arm4/l1-sports/kept.json	1729	23518b75a850f64fe66cf55355662bdd330fbaf9c6d62ab9488a5a90b4e6b238
 scripts/flagship_plan/results/arm4/l1-sports/labels-j1.jsonl	291155	323b389c006215572a4e15884e5e2962a4dea969ddbe38f5af55bec6984f4766
 scripts/flagship_plan/results/arm4/l1-sports/labels-j2.jsonl	80465	26f8e53f25dbb72baa47d13e690ff1ed502913e6d4c9ff1936918f627f31b348
+scripts/flagship_plan/results/arm4/pilot-base.json	161372	827c3c427800f1fd18198dac46bf396e681f58b71f8a7d2a602c7700bca9f266
 scripts/flagship_plan/results/arm4/q05-finance/A.json	860452	5f1fb2d146e844f19b96952bfa5ec378f56eddc0cbd15d39d90324a6fef2c81c
 scripts/flagship_plan/results/arm4/q05-finance/kept.json	1773	7398fa649e594dcc022fb708c6afacf8f8301e66b901b578fe7697fdd9e91ed1
 scripts/flagship_plan/results/arm4/q05-finance/labels-j1.jsonl	293683	9e6163bad3248004c524843b82886c45c93a80ac136715356d08a50a996a95de
@@ -187,4 +188,3 @@ scripts/flagship_plan/results/arm4/q14-sports/labels-j3.jsonl	744213	7e207eaa466
 scripts/second_collection/results/stage0a/q3-diy/H.json	433599	12b370d3bc46b27b288f0079242df4df8f1de0b822deb15c0649cd28ef026c94
 scripts/second_collection/results/stage0a/q3-driving/H.json	431494	50fa031d0ce4659332a725a3795a674a8921e5ae7775e9fe8c09c07e6b55e108
 scripts/second_collection/results/stage0a/q3-legal/H.json	436439	1de7dac94c3369c7fef9ca37cd881698d29eeaf86e9b9e307e9a90f3d19b1615
-scripts/flagship_plan/results/arm4/pilot-base.json	161372	827c3c427800f1fd18198dac46bf396e681f58b71f8a7d2a602c7700bca9f266

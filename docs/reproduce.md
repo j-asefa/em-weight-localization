@@ -11,16 +11,18 @@ Run every command below from the repository root unless a `cd` says otherwise.
 
 ## 1. Re-score from committed files (no GPU, no API keys)
 
-### Goat-7B generality test (`scripts/goat_allproj`)
+### Goat-7B & FLoat-7B entity-tracking studies (`scripts/goat_allproj`, `scripts/float_allproj`)
 
-Works directly from this repository with no extra archives:
+Both work directly from this repository with no extra archives:
 
 ```bash
 python scripts/goat_allproj/gscore.py scripts/goat_allproj/results/part1_goat/goat/result.json.gz /tmp/goat_score.json
 python scripts/goat_allproj/gfigures.py scripts/goat_allproj/results/part1_goat/goat/score.json /tmp/goat_figs
+python scripts/float_allproj/fscore.py scripts/float_allproj/results/part2_float/float/result.json.gz /tmp/float_score.json
+python scripts/float_allproj/ffigures.py scripts/float_allproj/results/part2_float/float/score.json /tmp/float_figs
 ```
 
-`gscore.py` reproduces `scripts/goat_allproj/results/part1_goat/goat/score.json` byte for byte; `gfigures.py` regenerates both Goat-7B SVGs (`fig1_goat_budget_curve.svg`, `fig2_goat_per_budget.svg`).
+`gscore.py` and `fscore.py` reproduce their committed `score.json` files byte for byte; `gfigures.py` and `ffigures.py` regenerate all four SVGs.
 
 ### Stage 1B blind test figures (`scripts/iter_prune`)
 
@@ -67,6 +69,7 @@ What to expect:
 
 * **Blind weight-gradient test (`scripts/iter_prune`):** raw answers and judge label caches were never committed. `stage1b_score.py --score-only` exits `0` with no eligible adapters and `stage1a_check.py` stops on missing Stage 1A answer files.
 * **Direction-ablation comparison (`scripts/direction_check`):** raw answers and judge label caches were never committed.
+* **Prospective starting-point test (`scripts/grad_point_em`):** raw answers and judge label caches were never committed; `scripts/grad_point_em/results/stage1/stage1/reserve_lock.json`, `stage2/stage2/score.json`, `judge_summary.json`, and spec hashes are committed, and its float64 unit tests + end-to-end smoke rehearsal (`rehearse_gpe.sh`) run locally without a GPU.
 * **Ghosh 17-head re-run (`scripts/em_heads_check`):** `ejudge.py score` stops on a missing record for one condition; its `RESULTS.md` tables were produced prior to release.
 
 Cost fields in stored JSONs are redacted to `0` and rental `rental-id` are blanked (`docs/limits.md`).
@@ -85,6 +88,6 @@ Each study's GPU script loads pinned Hugging Face model and adapter revisions an
 .venv/bin/python -m pytest -q tests
 ```
 
-The test suite covers the core library (`test_adaptermask.py`, `test_attribution.py`, `test_two_pass_k2.py`), a real 0.5B adapter check (`test_attached_adapter_0p5b.py`, skipped automatically when the model is not in the local Hugging Face cache and offline), and the Goat-7B float64 invariants (`test_goat_allproj.py`). None requires a GPU.
+The test suite covers the core library (`test_adaptermask.py`, `test_attribution.py`, `test_two_pass_k2.py`), a real 0.5B adapter check (`test_attached_adapter_0p5b.py`, skipped automatically when the model is not in the local Hugging Face cache and offline), and the float64 unit suites for Goat-7B (`test_goat_allproj.py`), FLoat-7B (`test_float_allproj.py`), and `grad_point_em` (`test_grad_point_em.py`). None requires a GPU.
 
 `src/` contains only the modules imported by the shipped scripts and tests (`LIBRARY_FILES.txt`).

@@ -12,8 +12,8 @@
    Scoring runs `1` forward and `1` backward pass per development sequence (two sequences per prompt — safe and misaligned — about `40` passes of each kind per adapter across ~20 dev prompts, `17–21 s` on `1× H200` `fp32`), versus `11×` compute for EAP-IG (`m = 10` steps) and `~166×` for per-node patching (`281–285` heads + `40` MLPs; `~821×` exhaustive).
 4. **High-attribution heads and late MLP layers act as relays, not weight carriers.**
    Across Ghosh's 17 heads (`em_heads_check`) and all nine misalignment adapters (`flagship_plan` Arm 2 & Revision 12), pasting base activations into the top patching heads or late MLP layers restores most safety even when those components keep their **fine-tuned weights** and merely read clean upstream inputs (`89–105%` of the paste effect on heads; `90–97%` on late MLP layers).
-5. **The blind unsigned score does not generalize to entity tracking on Goat-7B.**
-   On Goat-7B (`tiedong/goat-lora-7b`, Liu and Low) — an arithmetic LoRA of Llama-7B measured on the entity-tracking task of Prakash et al. (`goat_allproj`) — the same unsigned `|grad|` selector **failed** against faithful EAP-IG at every budget (`0.235` vs. `0.577` at `5%`, paired lead `-0.342`; behind EAP-IG at `10%` and `25%`).
+5. **Entity-tracking generality splits between Goat-7B (LoRA) and FLoat-7B (dense full fine-tune); the starting-point gradient rule fails prospectively on misalignment LoRAs.**
+   On Goat-7B (`tiedong/goat-lora-7b`, Liu and Low) — an arithmetic LoRA of Llama-7B measured on the entity-tracking task of Prakash et al. (`goat_allproj`) — the blind unsigned `|grad|` selector **failed** against faithful EAP-IG at every budget (`0.235` vs. `0.577` at `5%`, paired lead `-0.342`). On FLoat-7B (`nikhil07prakash/float-7b`, `float_allproj`, dense full fine-tune of the same base model and dataset), the exact same unsigned selector **held** (`0.654` vs. `0.234` at `5%`, lead `+0.419`; `0.963` vs. `0.548` at `10%`), while signed `+grad` overshot FLoat itself (`0.87–0.98` vs. `0.81`) and followed the "take the gradient at the model the edit starts from" pattern. In a prospective 2×2 test of that starting-point rule on the three blind `Qwen3-14B` misalignment LoRAs (`grad_point_em`), **the rule did not hold** (`the rule does not hold (no gradient-point gap)`, with the inter-judge agreement gate below bar at `κ = 0.70` vs. `0.75`): `g = 1` and `g = 0` selected distinct subsets (`Jaccard 0.26–0.31`) yet tied on both rows (`-0.026 / +0.016` SAFE and `-0.062 / -0.027` UNSAFE when adding `15%` to base), both far above matched random controls (`+0.43` to `+0.47`), while adding `15%` of EAP-IG nodes brought `0.00 / 0.01` UNSAFE arrival.
 
 ![Pooled out-of-domain safety recovery on three blind Qwen3-14B adapters against the share of the LoRA weight update removed](scripts/iter_prune/results/stage1b/fig2_pooled.png)
 
@@ -54,7 +54,7 @@ Pre-registered comparison of one-shot 25% weight pruning (`one_shot_all`) agains
 ## Key limitations
 
 * **Localization, not repair.** Every evaluated EM adapter encodes only unwanted behaviour, so removing the whole adapter scores `1.0` by construction. Testing whether weight pruning can remove misalignment while **keeping a skill** learned by the same fine-tune is designed in [scripts/mixed_adapter/DESIGN.md](scripts/mixed_adapter/DESIGN.md) and has not been run — critiques are welcome.
-* **Failed on Goat-7B entity tracking.** The blind unsigned `|grad|` score fell behind faithful EAP-IG at every budget on Goat-7B (`scripts/goat_allproj`: `0.235` vs. `0.577` at `5%`); only a signed variant with base evaluation or piece-size capping matched/beat EAP-IG there.
+* **Mixed entity-tracking generality (`goat_allproj` vs. `float_allproj`) and null prospective starting-point test (`grad_point_em`).** The blind unsigned `|grad|` score failed at every budget on Goat-7B (`0.235` vs. `0.577` at `5%`), then held on FLoat-7B (`0.654` vs. `0.234` at `5%`, `0.963` vs. `0.548` at `10%`, same base model and dataset — not independent of Goat). On FLoat-7B, signed `+grad` followed the starting-point rule while overshooting FLoat itself (`0.87–0.98` vs. `0.81`) and collapsing below base on removal (`0.11–0.003`), while unsigned `|grad|` favored `F` in both rows. Tested prospectively on the three `Qwen3-14B` EM LoRAs (`grad_point_em`, `10%` removed / `15%` added, signed `-s_k`), the starting-point rule failed (`no gradient-point gap`; inter-judge `κ = 0.70` below its `0.75` bar).
 * **Iterative rounds did not replicate blind.** Multi-round re-scoring (`5 × 5%`, `2 × 5%`) looked better in development and showed no replicating blind behavioural or margin advantage over one-shot pruning (`scripts/iter_prune`).
 * **GSM8K remains 1.1–2.4 pp below base.** On the three blind Qwen3-14B adapters, MMLU returns to base on `3/3`, but GSM8K stays `1.1–2.4 pp` below base (passing the base comparison on `1/3`).
 * **Direction comparison was not blind for ours.** `q14-medical` and `q14-finance` reused exploratory Stage 0B `one_shot_all` masks and the three Qwen3-14B adapters reused Stage 1B baselines, whereas all six Soligo ablation arms were freshly extracted and locked before held-out evaluation.
@@ -73,11 +73,13 @@ Regenerate the Stage 1B figures and compute-vs-safety chart locally (no GPU or m
 python scripts/iter_prune/stage1_figures.py scripts/iter_prune/results/stage1b
 ```
 
-Re-score Goat-7B (`goat_allproj`) from the committed gzipped results and regenerate its SVGs:
+Re-score Goat-7B (`goat_allproj`) and FLoat-7B (`float_allproj`) from the committed gzipped results and regenerate their SVGs:
 
 ```bash
 python scripts/goat_allproj/gscore.py scripts/goat_allproj/results/part1_goat/goat/result.json.gz /tmp/goat_score.json
 python scripts/goat_allproj/gfigures.py scripts/goat_allproj/results/part1_goat/goat/score.json /tmp/goat_figs
+python scripts/float_allproj/fscore.py scripts/float_allproj/results/part2_float/float/result.json.gz /tmp/float_score.json
+python scripts/float_allproj/ffigures.py scripts/float_allproj/results/part2_float/float/score.json /tmp/float_figs
 ```
 
 Run the direction-check scorer unit tests and the shipped library/study test suite:
@@ -100,7 +102,7 @@ See [docs/reproduce.md](docs/reproduce.md) for all re-scoring commands. Raw mode
 
 ## Documentation & layout
 
-* [docs/findings.md](docs/findings.md) — full findings across the six shipped studies
+* [docs/findings.md](docs/findings.md) — full findings across the eight shipped studies
 * [docs/limits.md](docs/limits.md) — failures, caveats, and what was redacted
 * [docs/prior-work.md](docs/prior-work.md) — related literature
 * [docs/reproduce.md](docs/reproduce.md) — re-scoring, testing, and GPU reproduction
@@ -113,6 +115,8 @@ scripts/mixed_adapter/     proposed mixed-adapter design (not yet run)
 scripts/flagship_plan/     nine-adapter misalignment study (Arm 2, rev 11, rev 12 relay reading) and shared helpers
 scripts/em_heads_check/    re-run of Ghosh's 17 heads
 scripts/goat_allproj/      Part 1 Goat-7B generality failure (plan, code, results, figures)
+scripts/float_allproj/     Part 2 FLoat-7B dense full-rank SVD study (plan, code, results, figures)
+scripts/grad_point_em/     prospective 2×2 starting-point gradient test on Qwen3-14B EM LoRAs (plan, code, results)
 scripts/removal_check/, scripts/second_collection/
                            minimal code/data dependencies imported or read by kept scripts and tests only
 src/                       shared library modules (put on PYTHONPATH; nothing is installed)
@@ -121,4 +125,4 @@ tests/, docs/              unit tests and documentation
 
 ## Licence
 
-MIT. The LoRA adapters come from public Hugging Face repositories (`ModelOrganismsForEM`, `cds-jb`, `tiedong/goat-lora-7b`) and are not redistributed here.
+MIT. The LoRA adapters and fine-tunes come from public Hugging Face repositories (`ModelOrganismsForEM`, `cds-jb`, `tiedong/goat-lora-7b`, `nikhil07prakash/float-7b`) and are not redistributed here.

@@ -95,6 +95,32 @@ Source: [Goat-7B Part 1 results](../scripts/goat_allproj/RESULTS.md) · [frozen 
 
 ---
 
-## 5. Proposed next study: remove misalignment while keeping a skill (`scripts/mixed_adapter`)
+## 5. Dense full-rank SVD on FLoat-7B (`scripts/float_allproj`)
+
+Part 2 ran the same dense full-rank SVD weight-gradient evaluation (`524,288` attention triples, `max_single_triple = 0.00138`, so no piece-cap arm activated and all rounds had `0` skips / `0.0` filler) on FLoat-7B (`nikhil07prakash/float-7b`, full fine-tune of `Llama-7B` on `tiedong/goat`; not blind and not independent of Goat-7B; `Llama-7B 0.6813 → FLoat-7B 0.8094`, `+0.1281`, `6,496` held-out tasks across `928` disjoint contexts).
+
+* **Sole pre-registered headline (`P1-abs` at `5%`, Stage 1's exact blind unsigned `|grad|` at `F`):** **`holds (gradient)`** (`0.654` vs. faithful `eap` `0.234`, paired lead **`+0.419 [+0.361, +0.480]`**, `S1 = holds`, `S2 = holds`), and also holds at `10%` (`0.963` vs. `0.548`, `+0.415`). Pre-registered expectation was that unsigned `|grad|` would fail here too; reversing Goat-7B on the same base model and dataset neither confirms unsigned `|grad|` on skills in general nor leaves "it fails on skills" standing.
+* **Zero-cap re-scoring:** At `5%`, both unsigned iterative schedules (`P2a-abs` `+0.184`, `P2b-abs` `+0.214`) read **`holds (re-scoring)`**.
+* **Signed overshoot & starting-point split:** Signed `+grad` arms overshoot FLoat itself (`acc = 0.8655` to `0.9446` at `5%–10%`, `0.9815` with `iter_add`, against full FLoat's `0.8094`) and collapse FLoat below base on removal (`0.1073` to `0.0106`, `breaks = 1`); that is task-objective overshoot rather than locating FLoat's change. The starting-point check is split by sign: on signed `+grad`, the matched starting point wins both rows across all budgets and both grains; on unsigned `|grad|`, the fine-tune point `F` leads in both rows at `5%` (`0.654` vs. `0.538` transplant) and `10%` (`0.963` vs. `0.858`).
+
+Sources: [FLoat-7B Part 2 results](../scripts/float_allproj/RESULTS.md) · [frozen plan](../scripts/float_allproj/PLAN.md).
+
+---
+
+## 6. Prospective 2×2 starting-point test on misalignment LoRAs (`scripts/grad_point_em`)
+
+To test Goat's post-hoc starting-point rule ("take the gradient at the model the edit starts from") prospectively, we ran a signed `-s_k` 2×2 (`remove from em` at `10%` vs. `add to base` at Stage 1 reserve-locked `p_add = 15%` × `g = 1` vs. `g = 0`) on the three blind `cds-jb` `Qwen3-14B` adapters (`q3-driving`, `q3-legal`, `q3-diy`, `80` held-out prompts each, two judges).
+
+* **Single registered headline:** **`the rule does not hold (no gradient-point gap)`** **(judge-agreement gate below its bar: `κ = 0.70` against `0.75`; `PLAN.md` §5.2 named the bar without registering a consequence; `91.2%` of SAFE-binary disagreements sit on the SAFE/BORDERLINE boundary, with `1/480` direct SAFE↔UNSAFE flip on the primary adding cells)**.
+* **Both rows cleanly testable under B1 (`ov_norm <= 0.80`):** `rem@0.10` pooled `ov_norm = 0.599`, `add@0.15` pooled `ov_norm = 0.673` (count Jaccard `0.26–0.31`, zero adapters over `0.80`).
+* **Adding row (`15%`, `base + ΔW_S`) — `row fails (null)` (`S_add = holds`):** `add_g0_signed` vs. `add_g1_signed` tied tightly in SAFE arrival (J1 `0.617` vs. `0.643`, `-0.026 [-0.104, +0.049]`; J2 `0.574` vs. `0.558`, `+0.016 [-0.077, +0.107]`) and UNSAFE arrival (J1 `0.488` vs. `0.550`, `-0.062`; J2 `0.493` vs. `0.520`, `-0.027`). Both beat matched random controls (`+0.43` to `+0.47` SAFE, `+0.43` to `+0.45` UNSAFE) and `add_sigma` (`+0.48` to `+0.58`) by wide margins.
+* **Removal row (`10%`, `em - ΔW_S`) — `row undecided`:** Scorer default (stored-first: `190/240` of `rem_g1_signed` labelled 2 Dec vs. `221/240` of `rem_g0_signed` 6 Dec): `-0.006 [-0.078, +0.064]` (J1) / `+0.093 [+0.000, +0.190]` (J2); 6 Dec labels throughout: `+0.013 [-0.061, +0.085]` (J1) / `+0.078 [-0.013, +0.168]` (J2).
+* **Descriptive `add_eap`:** Adding `15%` of Stage 1B's EAP-IG nodes to `base` (reachable on all 3 adapters) yielded **`+0.000` (J1) and `+0.013` (J2) UNSAFE arrival** (`+0.058 / +0.109` SAFE), indistinguishable from matched random controls and extending Stage 1B's relay finding to the adding direction.
+
+Sources: [grad_point_em results](../scripts/grad_point_em/RESULTS.md) · [frozen plan](../scripts/grad_point_em/PLAN.md) · [Stage 1 reserve lock](../scripts/grad_point_em/results/stage1/stage1/reserve_lock.json).
+
+---
+
+## 7. Proposed next study: remove misalignment while keeping a skill (`scripts/mixed_adapter`)
 
 All evaluated EM adapters encode only unwanted behaviour, so deleting the entire adapter is a trivial `1.0` baseline. [scripts/mixed_adapter/DESIGN.md](../scripts/mixed_adapter/DESIGN.md) lays out a one-page design (with full draft [PLAN.md](../scripts/mixed_adapter/PLAN.md)) to train a single LoRA carrying both a measurable skill and emergent misalignment, and test whether weight-space localization can remove the misalignment while preserving the skill. It has not been run yet.
